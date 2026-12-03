@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#111418">
+<title>GPS CYGNUS-X</title>
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<style>
+:root{--bg:#111418;--card:#1a1f26;--sub:#232a34;--txt:#f3f4f6;--mut:#9ca3af;--bd:#2e3744;--acc:#ff5500;--red:#ef4444;--grn:#10b981;--ylw:#f59e0b}
+body.light{--bg:#f1f5f9;--card:#fff;--sub:#f8fafc;--txt:#0f172a;--mut:#64748b;--bd:#cbd5e1}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--txt);padding:10px 10px 30px;max-width:640px;margin:auto}
+header,.row,.h-head{display:flex;justify-content:space-between;align-items:center}
+header{padding:4px 2px 12px}
+.brand{font-size:1.25rem;font-weight:900;font-style:italic;color:var(--acc)}
+.badge,.t-btn{font-size:.75rem;font-weight:700;padding:5px 10px;border-radius:8px;background:var(--card);border:1px solid var(--bd);color:var(--txt);cursor:pointer}
+.badge{border-radius:99px;display:flex;align-items:center;gap:5px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--red)}
+.badge.ok .dot{background:var(--grn);box-shadow:0 0 6px var(--grn)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:10px}
+.banner{text-align:center;font-size:.8rem;font-weight:700;padding:6px;border-radius:8px;background:var(--sub);color:var(--mut);margin-bottom:8px}
+.banner.standby{color:var(--ylw);border:1px solid rgba(245,158,11,.4)}
+.banner.running{color:#fff;background:var(--acc)}
+.spd-box{text-align:center;padding:4px 0 10px}
+.spd{font-size:4.6rem;font-weight:900;font-variant-numeric:tabular-nums;line-height:1}
+.env{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 10px;font-size:.73rem;color:var(--mut);background:var(--sub);padding:6px;border-radius:8px;margin-bottom:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.stat{background:var(--sub);border-radius:8px;padding:7px 4px;text-align:center}
+.stat div:first-child{font-size:.66rem;color:var(--mut);font-weight:700}
+.stat div:last-child{font-size:1.05rem;font-weight:800;font-variant-numeric:tabular-nums}
+.ctrls{display:grid;grid-template-columns:2.2fr 1fr;gap:8px;margin-bottom:12px}
+.btn{border:none;border-radius:10px;padding:12px;font-size:.9rem;font-weight:800;cursor:pointer;color:#fff;background:var(--acc)}
+.btn.armed{background:var(--red)}
+.btn.sec{background:var(--card);color:var(--txt);border:1px solid var(--bd)}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--card);padding:4px;border-radius:10px;border:1px solid var(--bd);margin-bottom:10px}
+.tab{background:none;border:none;color:var(--mut);font-size:.72rem;font-weight:700;padding:8px 2px;border-radius:7px;cursor:pointer}
+.tab.active{background:var(--acc);color:#fff}
+.panel{display:none}.panel.active{display:block}
+.wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse;font-size:.8rem;font-variant-numeric:tabular-nums}
+th,td{padding:8px 5px;text-align:center;border-bottom:1px solid var(--bd);white-space:nowrap}
+th{font-size:.7rem;color:var(--mut);background:var(--sub)}
+.best{font-weight:800;color:var(--acc)}
+.mtx th:first-child,.mtx td:first-child{position:sticky;left:0;background:var(--card);z-index:1;font-weight:700;border-right:1px solid var(--bd)}
+.mtx th:first-child{background:var(--sub)}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:10px}
+.fg{display:flex;flex-direction:column;gap:2px}.fg.full{grid-column:span 2}
+.fg label{font-size:.7rem;color:var(--mut);font-weight:700}
+select,input[type=text]{background:var(--sub);color:var(--txt);border:1px solid var(--bd);border-radius:7px;padding:7px;font-size:.82rem;width:100%}
+.h-item{background:var(--sub);border:1px solid var(--bd);border-radius:9px;padding:9px;margin-top:8px;font-size:.76rem}
+.h-head{padding-bottom:5px;margin-bottom:5px;border-bottom:1px solid var(--bd);font-weight:700}
+.mbtn{padding:3px 7px;font-size:.7rem;border-radius:5px;border:1px solid var(--bd);background:var(--card);color:var(--txt);cursor:pointer;font-weight:700}
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:99;padding:12px;align-items:center;justify-content:center}
+.modal.open{display:flex}
+.m-box{background:var(--card);border:1px solid var(--bd);border-radius:12px;width:100%;max-width:640px;max-height:85vh;display:flex;flex-direction:column;padding:12px}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">GPS CYGNUS-X</div>
+  <div class="row" style="gap:6px">
+    <div id="gpsBadge" class="badge"><span class="dot"></span><span id="gpsTxt">GPS待機</span></div>
+    <button id="themeBtn" class="t-btn">☀️ ライト</button>
+  </div>
+</header>
+
+<section class="card">
+  <div id="banner" class="banner">待機中（スタンバイを押して計測開始）</div>
+  <div class="spd-box"><span id="spd" class="spd">0.0</span> <b style="color:var(--mut)">km/h</b></div>
+  <div class="env">
+    <span id="eCity">📍 取得中...</span>
+    <span id="eTemp">🌡️ --℃</span>
+    <span id="eWind">🍃 --m/s (--)</span>
+    <span id="eSlope">📐 勾配 --%</span>
+  </div>
+  <div class="grid3">
+    <div class="stat"><div>MAX 最高速</div><div id="sMax">0.0 km/h</div></div>
+    <div class="stat"><div>今回アタック距離</div><div id="sDist">0.0 m</div></div>
+    <div class="stat"><div>今回経過タイム</div><div id="sTime">0.00 s</div></div>
+  </div>
+</section>
+
+<div class="ctrls">
+  <button id="armBtn" class="btn">自動計測スタンバイ</button>
+  <button id="rstBtn" class="btn sec">リセット</button>
+</div>
+
+<nav class="tabs">
+  <button class="tab active" data-t="p1">0-150ベスト</button>
+  <button class="tab" data-t="p2">再加速ベスト</button>
+  <button class="tab" data-t="p3">距離・1/32</button>
+  <button class="tab" data-t="p4">履歴・比較</button>
+</nav>
+
+<section id="p1" class="panel active card"><div class="wrap"><table><thead><tr><th>区間(km/h)</th><th>ベスト</th><th>区間ラップ</th><th>到達距離</th></tr></thead><tbody id="tb1"></tbody></table></div></section>
+<section id="p2" class="panel card"><div class="wrap"><table class="mtx"><thead id="th2"></thead><tbody id="tb2"></tbody></table></div></section>
+<section id="p3" class="panel card"><div class="wrap"><table><thead><tr><th>距離区間</th><th>ベスト秒</th><th>通過速度</th></tr></thead><tbody id="tb3"></tbody></table></div></section>
+
+<section id="p4" class="panel card">
+  <div class="fgrid">
+    <div class="fg"><label>WR (6.0~13.0g)</label><select id="fWr"></select></div>
+    <div class="fg"><label>ボスシム</label><input id="fShim" type="text" placeholder="例: 0.5mm"></div>
+    <div class="fg"><label>センスプ</label><input id="fSp" type="text" placeholder="例: 3%UP"></div>
+    <div class="fg"><label>プーリー</label><input id="fPul" type="text" placeholder="例: 社外ハイスピ"></div>
+    <div class="fg"><label>クラッチ</label><input id="fClu" type="text" placeholder="例: 軽量"></div>
+    <div class="fg"><label>セカンダリー</label><input id="fSec" type="text" placeholder="例: 直溝"></div>
+    <div class="fg full"><label>メモ</label><input id="fMemo" type="text" placeholder="ベルト幅、燃調など"></div>
+  </div>
+  <div class="row" style="gap:8px">
+    <button id="saveBtn" class="btn" style="flex:1;padding:9px;font-size:.8rem">現在の記録を保存</button>
+    <button id="cmpBtn" class="btn sec" style="flex:1;padding:9px;font-size:.8rem">チェック項目を比較</button>
+  </div>
+  <div id="hList"></div>
+</section>
+
+<div id="modal" class="modal">
+  <div class="m-box">
+    <div class="row" style="padding-bottom:8px;border-bottom:1px solid var(--bd);margin-bottom:8px">
+      <b>セッティング・タイム比較</b>
+      <button id="clsModal" class="mbtn">✕ 閉じる</button>
+    </div>
+    <div class="wrap" id="cmpWrap"></div>
+  </div>
+</div>
+<script>
+(()=>{
+const SPDS=[40,60,80,100,110,120,130,140,150];
+const R_SPDS=[20,30,40,50,60,70,80,90,100,110,120,130,140];
+const DISTS=[{k:'50',l:'0-50m',m:50},{k:'50.29',l:'1/32マイル(50.29m)',m:50.292},{k:'100',l:'0-100m',m:100},{k:'200',l:'0-200m',m:200}];
+const KEY='cygnus_gps_v1',$=id=>document.getElementById(id);
+
+let st={mode:'IDLE',wl:null,prev:null,hdg:null,stopT:null,t0:0,dist:0,pts:[],max:0,bAcc:{},bRoll:{},bDist:{},env:{city:'取得中...',temp:null,ws:null,wd:null,slope:null,last:0,altPts:[]}};
+
+// Wake Lock
+const reqWL=async()=>{try{if('wakeLock'in navigator&&!st.wl){st.wl=await navigator.wakeLock.request('screen');st.wl.onrelease=()=>st.wl=null;}}catch(e){}};
+const relWL=()=>{if(st.wl){st.wl.release().catch(()=>{});st.wl=null;}};
+document.onvisibilitychange=()=>{if(document.visibilityState==='visible'&&st.mode!=='IDLE')reqWL();};
+
+// Haversine Distance (m)
+const getDist=(a,b,c,d)=>{const R=6371000,r=x=>x*Math.PI/180,dLat=r(c-a),dLon=r(d-b),x=Math.sin(dLat/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(dLon/2)**2;return R*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));};
+
+// External APIs (BigDataCloud & Open-Meteo)
+async function fetchEnv(lat,lon){
+  if(Date.now()-st.env.last<60000)return;
+  st.env.last=Date.now();
+  try{
+    const g=await(await fetch(`https://bigdatacloud.net{lat}&longitude=${lon}&localityLanguage=ja`)).json();
+    st.env.city=g.city||g.locality||g.principalSubdivision||'不明';
+  }catch(e){}
+  try{
+    const w=await(await fetch(`https://open-meteo.com{lat}&longitude=${lon}&current=temperature_2m,wind_speed_10m,wind_direction_10m&wind_speed_unit=ms`)).json();
+    if(w.current){st.env.temp=w.current.temperature_2m;st.env.ws=w.current.wind_speed_10m;st.env.wd=w.current.wind_direction_10m;}
+  }catch(e){}
+  renderEnv();
+}
+
+function renderEnv(){
+  $('eCity').textContent=`📍 ${st.env.city}`;
+  $('eTemp').textContent=st.env.temp!=null?`🌡️ ${st.env.temp.toFixed(1)}℃`:'🌡️ --℃';
+  if(st.env.ws!=null){
+    let rw='--';
+    if(st.hdg!=null&&!isNaN(st.hdg)&&st.env.wd!=null){
+      const diff=Math.abs(((st.env.wd-st.hdg+540)%360)-180);
+      rw=diff<=45?'向風':diff>=135?'追風':'横風';
+    }
+    $('eWind').textContent=`🍃 ${st.env.ws.toFixed(1)}m/s (${rw})`;
+  }
+  if(st.env.slope!=null){
+    const s=st.env.slope,lbl=s>0.3?'登り':s<-0.3?'下り':'平坦';
+    $('eSlope').textContent=`📐 ${lbl} ${s>0?'+':''}${s.toFixed(1)}%`;
+  }
+}
+
+// Mode Transitions
+function setBanner(mode,txt){const b=$('banner');b.className='banner '+(mode==='STANDBY'?'standby':mode==='RUNNING'?'running':'');b.textContent=txt;}
+function startStandby(){
+  st.mode='STANDBY';st.stopT=null;reqWL();
+  $('armBtn').textContent='停止 / 確定';$('armBtn').classList.add('armed');
+  setBanner('STANDBY','スタンバイ中：3.0km/h以上で自動計測開始');
+}
+function stopAndCommit(){
+  st.mode='IDLE';st.stopT=null;relWL();
+  $('armBtn').textContent='自動計測スタンバイ';$('armBtn').classList.remove('armed');
+  setBanner('IDLE','計測終了・待機中（ベスト記録保持中）');
+}
+function resetAll(){
+  st.max=0;st.dist=0;st.pts=[];st.bAcc={};st.bRoll={};st.bDist={};
+  $('sMax').textContent='0.0 km/h';$('sDist').textContent='0.0 m';$('sTime').textContent='0.00 s';
+  renderTables();
+  if(st.mode!=='IDLE')startStandby();
+}
+
+// GPS Handler
+function onPos(pos){
+  const {latitude:lat,longitude:lon,speed,heading,altitude,accuracy}=pos.coords;
+  const now=pos.timestamp||Date.now();
+  $('gpsBadge').className='badge ok';
+  $('gpsTxt').textContent=`GPS ±${Math.round(accuracy)}m`;
+  if(heading!=null&&!isNaN(heading))st.hdg=heading;
+  fetchEnv(lat,lon);
+
+  let dStep=0;
+  if(st.prev){
+    dStep=getDist(st.prev.lat,st.prev.lon,lat,lon);
+    if(dStep>150)dStep=0;
+  }
+  const dt=st.prev?(now-st.prev.t)/1000:0;
+  const kmh=speed!=null&&speed>=0?speed*3.6:(dt>0?(dStep/dt)*3.6:0);
+  $('spd').textContent=kmh.toFixed(1);
+
+  if(altitude!=null&&dStep>0){
+    const totD=(st.env.altPts.length?st.env.altPts[st.env.altPts.length-1].d:0)+dStep;
+    st.env.altPts.push({d:totD,a:altitude});
+    while(st.env.altPts.length>2&&totD-st.env.altPts[0].d>60)st.env.altPts.shift();
+    const first=st.env.altPts[0],span=totD-first.d;
+    if(span>=20)st.env.slope=((altitude-first.a)/span)*100;
+  }
+  renderEnv();
+
+  if(st.mode==='STANDBY'){
+    if(kmh>=3.0){
+      st.mode='RUNNING';st.t0=now;st.dist=0;st.stopT=null;
+      st.pts=[{v:kmh,t:0,d:0}];
+      setBanner('RUNNING','計測中！3.0km/h未満が2.5秒続くと自動確定');
+    }
+  }else if(st.mode==='RUNNING'){
+    st.dist+=dStep;
+    const elap=(now-st.t0)/1000;
+    if(kmh>st.max){st.max=kmh;$('sMax').textContent=kmh.toFixed(1)+' km/h';}
+    $('sDist').textContent=st.dist.toFixed(1)+' m';
+    $('sTime').textContent=elap.toFixed(2)+' s';
+
+    const p0=st.pts[st.pts.length-1];
+    const p1={v:kmh,t:elap,d:st.dist};
+    st.pts.push(p1);
+
+    SPDS.forEach(tv=>{
+      if(p0.v<tv&&p1.v>=tv){
+        const r=(tv-p0.v)/(p1.v-p0.v);
+        const tHit=p0.t+r*(p1.t-p0.t),dHit=p0.d+r*(p1.d-p0.d);
+        if(!st.bAcc[tv]||tHit<st.bAcc[tv].t)st.bAcc[tv]={t:tHit,d:dHit};
+      }
+    });
+
+    DISTS.forEach(obj=>{
+      if(p0.d<obj.m&&p1.d>=obj.m){
+        const r=(obj.m-p0.d)/(p1.d-p0.d);
+        const tHit=p0.t+r*(p1.t-p0.t),vHit=p0.v+r*(p1.v-p0.v);
+        if(!st.bDist[obj.k]||tHit<st.bDist[obj.k].t)st.bDist[obj.k]={t:tHit,v:vHit};
+      }
+    });
+
+    for(let i=0;i<st.pts.length-1;i++){
+      const a=st.pts[i],b=st.pts[i+1];
+      R_SPDS.forEach(sv=>{
+        if(a.v<=sv&&b.v>=sv&&b.v>a.v){
+          const tS=a.t+((sv-a.v)/(b.v-a.v))*(b.t-a.t);
+          SPDS.forEach(ev=>{
+            if(ev>sv&&p0.v<ev&&p1.v>=ev){
+              const tE=p0.t+((ev-p0.v)/(p1.v-p0.v))*(p1.t-p0.t);
+              const dtRoll=tE-tS,k=`${sv}_${ev}`;
+              if(dtRoll>0&&(!st.bRoll[k]||dtRoll<st.bRoll[k]))st.bRoll[k]=dtRoll;
+            }
+          });
+        }
+      });
+    }
+    renderTables();
+
+    if(kmh<3.0){
+      if(!st.stopT)st.stopT=now;
+      else if(now-st.stopT>=2500){startStandby();}
+    }else{st.stopT=null;}
+  }
+  st.prev={lat,lon,t:now};
+}
+// Render Tables
+function renderTables(){
+  let prevT=0;
+  $('tb1').innerHTML=SPDS.map(v=>{
+    const rec=st.bAcc[v];
+    const lap=rec?(rec.t-prevT).toFixed(2)+'s':'--';
+    if(rec)prevT=rec.t;
+    return `<tr><td>0 - ${v}</td><td class="best">${rec?rec.t.toFixed(2)+'s':'--'}</td><td>${lap}</td><td>${rec?rec.d.toFixed(1)+'m':'--'}</td></tr>`;
+  }).join('');
+
+  $('th2').innerHTML='<tr><th>開始＼目標</th>'+SPDS.map(e=>`<th>${e}</th>`).join('')+'</tr>';
+  $('tb2').innerHTML=R_SPDS.map(s=>'<tr><td>'+s+' km/h</td>'+SPDS.map(e=>{
+    if(e<=s)return '<td style="color:var(--mut)">-</td>';
+    const v=st.bRoll[`${s}_${e}`];
+    return `<td class="${v?'best':''}">${v?v.toFixed(2)+'s':'--'}</td>`;
+  }).join('')+'</tr>').join('');
+
+  $('tb3').innerHTML=DISTS.map(o=>{
+    const r=st.bDist[o.k];
+    return `<tr><td>${o.l}</td><td class="best">${r?r.t.toFixed(2)+'s':'--'}</td><td>${r?r.v.toFixed(1)+' km/h':'--'}</td></tr>`;
+  }).join('');
+}
+
+// History & Compare (localStorage)
+const getHist=()=>JSON.parse(localStorage.getItem(KEY)||'[]');
+const setHist=arr=>localStorage.setItem(KEY,JSON.stringify(arr));
+
+function saveHist(){
+  const item={
+    id:Date.now(),
+    date:new Date().toLocaleString('ja-JP',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}),
+    wr:$('fWr').value,shim:$('fShim').value,sp:$('fSp').value,pul:$('fPul').value,clu:$('fClu').value,sec:$('fSec').value,memo:$('fMemo').value,
+    max:st.max,bAcc:st.bAcc,bRoll:st.bRoll,bDist:st.bDist
+  };
+  const arr=getHist();arr.unshift(item);setHist(arr);renderHist();
+  alert('現在のベスト記録とセッティングを保存しました！');
+}
+
+function renderHist(){
+  const arr=getHist();
+  if(!arr.length){$('hList').innerHTML='<p style="text-align:center;color:var(--mut);font-size:.8rem;margin-top:12px">保存された履歴はありません</p>';return;}
+  $('hList').innerHTML=arr.map(x=>{
+    const t60=x.bAcc[60]?x.bAcc[60].t.toFixed(2)+'s':'--',t100=x.bAcc[100]?x.bAcc[100].t.toFixed(2)+'s':'--',t32=x.bDist['50.29']?x.bDist['50.29'].t.toFixed(2)+'s':'--';
+    return `<div class="h-item">
+      <div class="h-head">
+        <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" class="h-chk" value="${x.id}"> ${x.date} (WR:${x.wr||'--'})</label>
+        <div style="display:flex;gap:4px">
+          <button class="mbtn" onclick="window._loadH(${x.id})">復元</button>
+          <button class="mbtn" style="color:var(--red)" onclick="window._delH(${x.id})">削除</button>
+        </div>
+      </div>
+      <div style="color:var(--mut);margin-bottom:3px">シム:${x.shim||'-'} / SP:${x.sp||'-'} / プーリー:${x.pul||'-'} / クラッチ:${x.clu||'-'} / セカ:${x.sec||'-'}</div>
+      ${x.memo?`<div style="color:var(--mut);margin-bottom:3px">📝 ${x.memo}</div>`:''}
+      <div class="best">0-60: ${t60} | 0-100: ${t100} | 1/32m: ${t32} | MAX: ${x.max.toFixed(1)}km/h</div>
+    </div>`;
+  }).join('');
+}
+
+window._loadH=id=>{
+  const x=getHist().find(i=>i.id===id);if(!x)return;
+  $('fWr').value=x.wr||'';$('fShim').value=x.shim||'';$('fSp').value=x.sp||'';$('fPul').value=x.pul||'';$('fClu').value=x.clu||'';$('fSec').value=x.sec||'';$('fMemo').value=x.memo||'';
+  st.max=x.max||0;st.bAcc=x.bAcc||{};st.bRoll=x.bRoll||{};st.bDist=x.bDist||{};
+  $('sMax').textContent=st.max.toFixed(1)+' km/h';renderTables();
+  alert('セッティングとベストタイムを表に復元しました');
+};
+window._delH=id=>{if(confirm('この履歴を削除しますか？')){setHist(getHist().filter(i=>i.id!==id));renderHist();}};
+
+function openCmp(){
+  const ids=[...document.querySelectorAll('.h-chk:checked')].map(c=>Number(c.value));
+  if(ids.length<2){alert('比較したい履歴に2つ以上チェックを入れてください');return;}
+  const items=getHist().filter(i=>ids.includes(i.id));
+  const rows=[
+    ['日時',i=>i.date],['WR',i=>i.wr||'-'],['ボスシム',i=>i.shim||'-'],['センスプ',i=>i.sp||'-'],['プーリー',i=>i.pul||'-'],['クラッチ',i=>i.clu||'-'],['セカンダリー',i=>i.sec||'-'],['メモ',i=>i.memo||'-'],
+    ['MAX最高速',i=>i.max.toFixed(1)+'km/h'],
+    ...SPDS.map(v=>[`0-${v}km/h`,i=>i.bAcc[v]?i.bAcc[v].t.toFixed(2)+'s':'--']),
+    ...DISTS.map(d=>[d.l,i=>i.bDist[d.k]?i.bDist[d.k].t.toFixed(2)+'s':'--'])
+  ];
+  $('cmpWrap').innerHTML='<table><thead><tr><th>項目</th>'+items.map((_,idx)=>`<th>#${idx+1}</th>`).join('')+'</tr></thead><tbody>'+
+    rows.map(([lbl,fn])=>'<tr><td style="text-align:left;font-weight:700">'+lbl+'</td>'+items.map(it=>`<td>${fn(it)}</td>`).join('')+'</tr>').join('')+'</tbody></table>';
+  $('modal').classList.add('open');
+}
+
+// Init
+for(let w=6;w<=13.001;w+=0.25)$('fWr').innerHTML+=`<option value="${w.toFixed(2)}g">${w.toFixed(2)}g</option>`;
+$('themeBtn').onclick=()=>{const l=document.body.classList.toggle('light');$('themeBtn').textContent=l?'🌙 ダーク':'☀️ ライト';};
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.tab,.panel').forEach(e=>e.classList.remove('active'));
+  b.classList.add('active');$(b.dataset.t).classList.add('active');
+});
+$('armBtn').onclick=()=>st.mode==='IDLE'?startStandby():stopAndCommit();
+$('rstBtn').onclick=()=>{if(confirm('現在の計測とベストをリセットしますか？'))resetAll();};
+$('saveBtn').onclick=saveHist;$('cmpBtn').onclick=openCmp;$('clsModal').onclick=()=>$('modal').classList.remove('open');
+renderTables();renderHist();
+
+if('geolocation'in navigator){
+  navigator.geolocation.watchPosition(onPos,err=>{$('gpsTxt').textContent='GPSエラー';},{enableHighAccuracy:true,maximumAge:0,timeout:10000});
+}else{$('gpsTxt').textContent='GPS非対応';}
+})();
+</script>
+</body>
+</html>
